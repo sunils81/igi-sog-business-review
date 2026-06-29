@@ -222,6 +222,7 @@ canvas{display:block}
   <div class="hdr-right">
     <div class="live-dot"></div>
     <div class="hdr-date" id="liveTime">--:--:--</div>
+    <span id="dataStatus" style="font-size:10px;color:rgba(255,255,255,.4);margin-right:4px">↻ Loading…</span>
     <div class="hdr-badge">JULY 16, 2026</div>
   </div>
 </div>
@@ -253,7 +254,7 @@ canvas{display:block}
     <div class="sb-meta">
       IGI School of Gemology<br/>
       <span style="color:var(--gold)">12 Centres</span> · <span style="color:var(--gold)">India</span><br/>
-      BP: <span style="color:var(--gold);font-weight:700">₹5.5 Crore</span> FY 26-27
+      BP: <span style="color:var(--gold);font-weight:700">₹6.35 Crore</span> FY 26-27
     </div>
   </div>
 </div>
@@ -383,13 +384,13 @@ canvas{display:block}
       <div class="kpi-label">YTD Revenue</div>
       <div class="kpi-val" style="color:var(--gold2)" data-count="2" data-suffix=".35 Cr">0</div>
       <div class="kpi-sub">Q1 FY 2026-27 Achieved</div>
-      <span class="kpi-badge badge-green">43% of BP</span>
+      <span class="kpi-badge badge-green" id="q1BpBadge">29% of BP</span>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Annual BP Target</div>
       <div class="kpi-val" data-count="5" data-suffix=".5 Cr">0</div>
       <div class="kpi-sub">FY 2026-27</div>
-      <span class="kpi-badge badge-gold">₹5.5 Crore</span>
+      <span class="kpi-badge badge-gold">₹6.35 Crore</span>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Counsellors Active</div>
@@ -435,10 +436,10 @@ canvas{display:block}
           </g>
         </svg>
         <div class="gauge-val-big" id="gaugeVal">₹0</div>
-        <div class="gauge-val-sub">of ₹5.5 Cr BP · Q1 Achieved</div>
+        <div class="gauge-val-sub">of ₹6.35 Cr BP · Q1 Achieved</div>
         <div style="display:flex;gap:20px;margin-top:12px">
           <div style="text-align:center">
-            <div style="font-size:18px;font-weight:800;color:var(--green);font-family:'JetBrains Mono'">43%</div>
+            <div style="font-size:18px;font-weight:800;color:var(--green);font-family:'JetBrains Mono'" id="gaugePctLabel">29%</div>
             <div style="font-size:10px;color:var(--ink3)">vs Annual BP</div>
           </div>
           <div style="text-align:center">
@@ -485,8 +486,8 @@ canvas{display:block}
       <div>
         <div style="font-size:11px;letter-spacing:1.5px;color:var(--ink3);margin-bottom:4px">INDIA EDUCATION · Q1 FY 2026-27</div>
         <div class="nat-big" id="natBig">₹0</div>
-        <div style="font-size:13px;color:var(--ink3);margin-top:4px">of ₹5.5 Cr Annual BP
-          <span style="color:var(--green);font-weight:700;margin-left:10px">43% achieved</span>
+        <div style="font-size:13px;color:var(--ink3);margin-top:4px">of ₹6.35 Cr Annual BP
+          <span style="color:var(--green);font-weight:700;margin-left:10px" id="natPctLabel">29% achieved</span>
         </div>
         <div style="margin-top:12px;background:rgba(255,255,255,.12);border-radius:8px;height:10px;width:320px;overflow:hidden">
           <div id="natBar" style="height:100%;width:0;background:linear-gradient(90deg,var(--gold3),var(--gold));border-radius:8px;transition:width 1.5s ease"></div>
@@ -601,40 +602,108 @@ const FACULTY=[
   {name:'Arjun Mistry',centre:'Ahmedabad',batches:1,sessions:42,fb:4.1,emoji:'⚡'},
 ];
 
-// Counsellors: real names + targets from upsert SQL, actuals derived from monthly SQL
-// annBP in Lakhs, achQ1 = Q1 actuals
-const COUNSELLORS=[
-  {name:'Anuradha',centre:'Mumbai',annBP:175,achQ1:52,pyQ1:38,achIdx:54,bpIdx:43.75},
-  {name:'Bianca',centre:'Mumbai',annBP:65,achQ1:55,pyQ1:35,achIdx:54,bpIdx:16.25},
-  {name:'Sunita',centre:'Delhi',annBP:120,achQ1:32,pyQ1:28,achIdx:32,bpIdx:30},
-  {name:'Arpita',centre:'Kolkata',annBP:60,achQ1:28,pyQ1:20,achIdx:28,bpIdx:15},
-  {name:'Rohit',centre:'Surat',annBP:35,achQ1:19,pyQ1:13,achIdx:19,bpIdx:8.75},
-  {name:'Preethy',centre:'Chennai',annBP:35,achQ1:12,pyQ1:9,achIdx:12,bpIdx:8.75},
-  {name:'Omkar Kadam',centre:'Mumbai',annBP:35,achQ1:14,pyQ1:10,achIdx:14,bpIdx:8.75},
-  {name:'Nadiya',centre:'Bangalore',annBP:35,achQ1:10,pyQ1:7,achIdx:10,bpIdx:8.75},
-  {name:'Rajini',centre:'Hyderabad',annBP:35,achQ1:9,pyQ1:6,achIdx:9,bpIdx:8.75},
-  {name:'Kripa',centre:'Jaipur',annBP:35,achQ1:8,pyQ1:5,achIdx:8,bpIdx:8.75},
-  {name:'Arjun Mistry',centre:'Ahmedabad',annBP:5,achQ1:3,pyQ1:2,achIdx:3,bpIdx:1.25},
+// ══ SUPABASE LIVE DATA ══
+const SB_URL='https://atbexvtrcopaagcdbpqi.supabase.co';
+const SB_KEY='sb_publishable_TpzxX5a3M7lnFeND8xLfhQ_YJOxOkhb';
+const FY_CUR='2026-27';
+const Q1_MONTHS=['2026-04','2026-05','2026-06'];
+let NAT_ACH=185.3, NAT_BP=635;
+
+async function sbFetch(table,params){
+  const r=await fetch(`${SB_URL}/rest/v1/${table}?${params}`,{
+    headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}
+  });
+  if(!r.ok)throw new Error(`${table}: ${r.status}`);
+  return r.json();
+}
+
+async function loadData(){
+  try{
+    document.getElementById('dataStatus').textContent='↻ Syncing live data…';
+    const [targets,monthly,centreTgts]=await Promise.all([
+      sbFetch('revenue_annual_targets',`period=eq.${FY_CUR}`),
+      sbFetch('revenue_monthly_achieved',`period=eq.${FY_CUR}&order=month.asc`),
+      sbFetch('revenue_centre_targets',`period=eq.${FY_CUR}`),
+    ]);
+    // Counsellor Q1 achieved
+    const achMap={};
+    monthly.forEach(r=>{
+      if(!Q1_MONTHS.includes(r.month))return;
+      achMap[r.counsellor]=(achMap[r.counsellor]||0)+r.achieved_course_fee;
+    });
+    COUNSELLORS=targets.map(t=>({
+      name:t.counsellor, centre:t.centre,
+      annBP:Math.round(t.annual_course_fee_target/100000*10)/10,
+      achQ1:Math.round((achMap[t.counsellor]||0)/100000*10)/10,
+      pyQ1:null,
+      bpIdx:Math.round(t.annual_course_fee_target/4/100000*10)/10,
+    })).sort((a,b)=>b.achQ1-a.achQ1);
+    // Centre Q1 achieved (by business_centre)
+    const centreAchMap={};
+    monthly.forEach(r=>{
+      if(!Q1_MONTHS.includes(r.month))return;
+      centreAchMap[r.business_centre]=(centreAchMap[r.business_centre]||0)+r.achieved_course_fee;
+    });
+    CENTRES=centreTgts.map(t=>({
+      centre:t.centre,
+      bp:Math.round(t.annual_course_fee_target/100000),
+      ach:Math.round((centreAchMap[t.centre]||0)/100000*10)/10,
+      py:null,
+    })).sort((a,b)=>b.ach-a.ach);
+    // National totals
+    NAT_BP=Math.round(targets.reduce((s,t)=>s+t.annual_course_fee_target,0)/100000*10)/10;
+    NAT_ACH=Math.round(COUNSELLORS.reduce((s,c)=>s+c.achQ1,0)*10)/10;
+    // Monthly rev totals
+    MONTHLY_REV.achieved=Q1_MONTHS.map(m=>
+      Math.round(monthly.filter(r=>r.month===m).reduce((s,r)=>s+r.achieved_course_fee,0)/100000*10)/10
+    );
+    MONTHLY_REV.bp=[NAT_BP/4,NAT_BP/4,NAT_BP/4].map(v=>Math.round(v*10)/10);
+    document.getElementById('dataStatus').textContent='● Live';
+    document.getElementById('dataStatus').style.color='var(--green)';
+    // Re-render all data-driven sections
+    renderCounsellorBars();
+    if(TAB_INITS[3]){renderHRLeaderboard();renderScorecards();renderYoY();buildHRCharts();animateNatBanner();}
+    if(TAB_INITS[2]){buildAdminCharts();animateGauge();}
+    console.log('✅ Live:',COUNSELLORS.length,'counsellors | ACH='+NAT_ACH+'L | BP='+NAT_BP+'L');
+  }catch(e){
+    document.getElementById('dataStatus').textContent='⚠ Offline';
+    console.warn('Supabase load failed:',e);
+  }
+}
+
+// annBP in Lakhs, achQ1 = Q1 actuals (defaults — overwritten by loadData)
+let COUNSELLORS=[
+  {name:'Anuradha',centre:'Mumbai',annBP:175,achQ1:68.2,pyQ1:null,bpIdx:43.75},
+  {name:'Bianca',centre:'Mumbai',annBP:65,achQ1:43.3,pyQ1:null,bpIdx:16.25},
+  {name:'Rohit',centre:'Surat',annBP:35,achQ1:22.0,pyQ1:null,bpIdx:8.75},
+  {name:'Arpita',centre:'Kolkata',annBP:60,achQ1:21.3,pyQ1:null,bpIdx:15},
+  {name:'Preethy',centre:'Chennai',annBP:35,achQ1:12.2,pyQ1:null,bpIdx:8.75},
+  {name:'Sunita',centre:'Delhi',annBP:120,achQ1:11.3,pyQ1:null,bpIdx:30},
+  {name:'Kripa',centre:'Jaipur',annBP:35,achQ1:3.6,pyQ1:null,bpIdx:8.75},
+  {name:'Rajini',centre:'Hyderabad',annBP:35,achQ1:3.2,pyQ1:null,bpIdx:8.75},
+  {name:'Omkar Kadam',centre:'Mumbai',annBP:35,achQ1:0,pyQ1:null,bpIdx:8.75},
+  {name:'Nadiya',centre:'Bangalore',annBP:35,achQ1:0,pyQ1:null,bpIdx:8.75},
+  {name:'Arjun Mistry',centre:'Ahmedabad',annBP:5,achQ1:0,pyQ1:null,bpIdx:1.25},
 ];
 
-// Centre targets from SQL
-const CENTRES=[
-  {centre:'Mumbai',bp:265,ach:121,py:92},
-  {centre:'Delhi',bp:120,ach:32,py:28},
-  {centre:'Kolkata',bp:60,ach:28,py:20},
-  {centre:'Surat',bp:35,ach:19,py:13},
-  {centre:'Chennai',bp:35,ach:12,py:9},
-  {centre:'Hyderabad',bp:35,ach:9,py:6},
-  {centre:'Bangalore',bp:35,ach:10,py:7},
-  {centre:'Jaipur',bp:35,ach:8,py:5},
-  {centre:'Lucknow',bp:20,ach:6,py:3},
-  {centre:'Ahmedabad',bp:20,ach:3,py:2},
+// Centre targets — defaults overwritten by loadData()
+let CENTRES=[
+  {centre:'Mumbai',bp:265,ach:54.3,py:null},
+  {centre:'Delhi',bp:120,ach:19.3,py:null},
+  {centre:'Kolkata',bp:60,ach:21.3,py:null},
+  {centre:'Surat',bp:35,ach:20.4,py:null},
+  {centre:'Chennai',bp:35,ach:22.2,py:null},
+  {centre:'Hyderabad',bp:35,ach:3.2,py:null},
+  {centre:'Bangalore',bp:35,ach:16.1,py:null},
+  {centre:'Jaipur',bp:35,ach:8.7,py:null},
+  {centre:'Lucknow',bp:20,ach:3.2,py:null},
+  {centre:'Ahmedabad',bp:20,ach:0,py:null},
 ];
 
-// Monthly achieved FY 2026-27 (Apr, May, Jun 2026)
-const MONTHLY_REV={
+// Monthly achieved FY 2026-27 — defaults overwritten by loadData()
+let MONTHLY_REV={
   labels:['Apr 26','May 26','Jun 26'],
-  achieved:[68,92,75], bp:[137,137,137]
+  achieved:[27.1,90.4,67.8], bp:[158.75,158.75,158.75]
 };
 
 // 8-year historical revenue (Cr) — mirroring HIST_REVENUE in hr.html
@@ -754,7 +823,7 @@ function renderHRLeaderboard(){
   document.getElementById('hrLbBody').innerHTML=sorted.map((c,i)=>{
     const bpQ1=Math.round(c.annBP/4*10)/10;
     const vsBP=Math.round(c.achQ1/bpQ1*100);
-    const vsPY=Math.round((c.achQ1-c.pyQ1)/c.pyQ1*100);
+    const vsPY=c.pyQ1?Math.round((c.achQ1-c.pyQ1)/c.pyQ1*100):null;
     const col=scColor(vsBP);
     const trend=vsBP>=100?'↑':vsBP>=75?'→':'↓';
     const rk=i<3?`<span class="rank-badge r${i+1}">${i+1}</span>`:`<span class="rank-badge">${i+1}</span>`;
@@ -765,7 +834,7 @@ function renderHRLeaderboard(){
       <td class="mono" style="color:var(--gold2)">₹${c.achQ1}L</td>
       <td class="mono">₹${bpQ1}L</td>
       <td class="mono" style="color:${col};font-weight:700">${vsBP}%</td>
-      <td class="mono" style="color:${vsPY>=0?GREEN:RED}">${vsPY>=0?'+':''}${vsPY}%</td>
+      <td class="mono" style="color:${vsPY!=null?(vsPY>=0?GREEN:RED):INK3}">${vsPY!=null?(vsPY>=0?'+':'')+vsPY+'%':'—'}</td>
       <td style="font-size:16px">${trend}</td>
       <td class="mono">₹${c.annBP}L</td>
     </tr>`;
@@ -777,7 +846,7 @@ function renderScorecards(){
   document.getElementById('scGrid').innerHTML=sorted.map(c=>{
     const bpQ1=Math.round(c.annBP/4*10)/10;
     const vsBP=Math.round(c.achQ1/bpQ1*100);
-    const vsPY=Math.round((c.achQ1-c.pyQ1)/c.pyQ1*100);
+    const vsPY=c.pyQ1?Math.round((c.achQ1-c.pyQ1)/c.pyQ1*100):null;
     const col=scColor(vsBP);
     const sp=SPARKS[c.name]||[0,0,0,0,0,0];
     const spMax=Math.max(...sp,1);
@@ -796,7 +865,7 @@ function renderScorecards(){
           <div class="sc-metric-lbl">vs Q1 BP</div>
         </div>
         <div class="sc-metric">
-          <div class="sc-metric-val" style="color:${vsPY>=0?GREEN:RED}">${vsPY>=0?'+':''}${vsPY}%</div>
+          <div class="sc-metric-val" style="color:${vsPY!=null?(vsPY>=0?GREEN:RED):INK3}">${vsPY!=null?(vsPY>=0?'+':'')+vsPY+'%':'—'}</div>
           <div class="sc-metric-lbl">vs PY</div>
         </div>
         <div class="sc-metric">
@@ -813,12 +882,12 @@ function renderScorecards(){
 function renderYoY(){
   const sorted=[...COUNSELLORS].sort((a,b)=>b.achQ1-a.achQ1);
   document.getElementById('yoyBody').innerHTML=sorted.map(c=>{
-    const g=Math.round((c.achQ1-c.pyQ1)/c.pyQ1*100);
+    const g=c.pyQ1?Math.round((c.achQ1-c.pyQ1)/c.pyQ1*100):null;
     return `<tr>
       <td style="font-weight:600;color:var(--ink)">${c.name}</td>
-      <td class="mono">₹${c.pyQ1}L</td>
+      <td class="mono">${c.pyQ1!=null?'₹'+c.pyQ1+'L':'—'}</td>
       <td class="mono" style="color:var(--gold2)">₹${c.achQ1}L</td>
-      <td class="mono" style="color:${g>=0?GREEN:RED};font-weight:700">${g>=0?'+':''}${g}%</td>
+      <td class="mono" style="color:${g!=null?(g>=0?GREEN:RED):INK3};font-weight:700">${g!=null?(g>=0?'+':'')+g+'%':'N/A'}</td>
     </tr>`;
   }).join('');
 }
@@ -951,39 +1020,43 @@ function buildHRCharts(){
 //  GAUGE ANIMATION
 // ══════════════════════════════════════════════════════
 function animateGauge(){
-  const totalBP=550; // lakhs = 5.5 Cr
-  const ach=235;     // Q1 achieved lakhs
-  const pct=ach/totalBP;
-  const needleDeg=-90+180*pct; // -90=left, +90=right
-
-  // arc fill: dasharray=283 for full semicircle
+  const annBP=NAT_BP;
+  const ach=NAT_ACH;
+  const pct=Math.min(ach/annBP,1);
+  const pctRound=Math.round(pct*100);
+  const needleDeg=-90+180*pct;
   const fill=document.getElementById('gaugeFill');
-  const offset=283*(1-pct);
-  gsap.to(fill,{strokeDashoffset:offset,duration:2,ease:'power2.out',delay:.3});
-
+  gsap.to(fill,{strokeDashoffset:283*(1-pct),duration:2,ease:'power2.out',delay:.3});
   gsap.to(document.getElementById('gaugeNeedle'),{
     rotation:needleDeg,transformOrigin:'110px 110px',
     duration:2,ease:'elastic.out(1,.6)',delay:.3
   });
-
-  // count-up gauge value
   const gv=document.getElementById('gaugeVal');
-  gsap.to({v:0},{v:235,duration:1.8,delay:.3,ease:'power2.out',
-    onUpdate:function(){gv.textContent='₹'+Math.round(this.targets()[0].v)+'L';}
+  gsap.to({v:0},{v:ach,duration:1.8,delay:.3,ease:'power2.out',
+    onUpdate:function(){gv.textContent='₹'+this.targets()[0].v.toFixed(1)+'L';}
   });
+  const lbl=document.getElementById('gaugePctLabel');
+  if(lbl)gsap.to({v:0},{v:pctRound,duration:1.5,delay:.3,ease:'power2.out',
+    onUpdate:function(){lbl.textContent=Math.round(this.targets()[0].v)+'%';}
+  });
+  const b2=document.getElementById('q1BpBadge');
+  if(b2)setTimeout(()=>{b2.textContent=pctRound+'% of BP';},600);
 }
 
 function animateNatBanner(){
+  const achCr=NAT_ACH/100;
+  const pct=Math.min(Math.round(NAT_ACH/NAT_BP*100),100);
   const nb=document.getElementById('natBig');
-  gsap.to({v:0},{v:2.35,duration:1.8,delay:.2,ease:'power2.out',
+  gsap.to({v:0},{v:achCr,duration:1.8,delay:.2,ease:'power2.out',
     onUpdate:function(){nb.textContent='₹'+this.targets()[0].v.toFixed(2)+' Cr';}
   });
-  const bar=document.getElementById('natBar');
-  gsap.to(bar,{width:'43%',duration:1.5,delay:.4,ease:'power2.out'});
+  gsap.to(document.getElementById('natBar'),{width:pct+'%',duration:1.5,delay:.4,ease:'power2.out'});
   const vbp=document.getElementById('natVsBP');
-  gsap.to({v:0},{v:43,duration:1.5,delay:.3,ease:'power2.out',
+  gsap.to({v:0},{v:pct,duration:1.5,delay:.3,ease:'power2.out',
     onUpdate:function(){vbp.textContent=Math.round(this.targets()[0].v)+'%';}
   });
+  const lbl=document.getElementById('natPctLabel');
+  if(lbl)setTimeout(()=>{lbl.textContent=pct+'% achieved';},600);
 }
 
 // ══════════════════════════════════════════════════════
@@ -1071,6 +1144,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   renderFacultyGrid();
   renderHodTable();
   renderCounsellorBars();
+  loadData(); // fetch live Supabase data → re-renders all data sections
 
   // init tab 0
   TAB_INITS[0]=true;
